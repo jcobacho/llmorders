@@ -134,3 +134,14 @@ def test_orders_with_unknown_filter_id_shows_message(monkeypatch, tmp_path) -> N
 
     assert response.status_code == 200
     assert "filtro ya no existe o expiro" in response.text.lower()
+
+
+def test_root_page_contains_question_input_and_filters_flow() -> None:
+    client = TestClient(app)
+    response = client.get("/")
+
+    assert response.status_code == 200
+    body = response.text
+    assert "Filtrar ordenes con IA" in body
+    assert "id='askQuestion'" in body
+    assert "fetch('/filters'" in body

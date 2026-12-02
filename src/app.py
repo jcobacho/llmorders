@@ -260,6 +260,91 @@ def _render_error_html(message: str) -> str:
 """.strip()
 
 
+def _render_home_html() -> str:
+    return """
+<!doctype html>
+<html lang='es'>
+  <head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <title>Orders Query</title>
+    <link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css' rel='stylesheet'>
+  </head>
+  <body class='bg-light'>
+    <div class='container py-4'>
+      <div class='d-flex justify-content-between align-items-center mb-3'>
+        <h1 class='h3 mb-0'>Orders</h1>
+        <a href='/orders?page=1' class='btn btn-outline-secondary btn-sm'>Ver todas</a>
+      </div>
+
+      <div class='card shadow-sm'>
+        <div class='card-body'>
+          <h2 class='h5'>Filtrar ordenes con IA</h2>
+          <p class='text-muted mb-3'>Escribe una pregunta y te llevamos a la lista filtrada con paginacion.</p>
+
+          <div id='askError' class='alert alert-danger d-none' role='alert'></div>
+
+          <label for='askQuestion' class='form-label'>Pregunta</label>
+          <textarea class='form-control mb-3' id='askQuestion' rows='4' placeholder='Ej: ordenes pagadas de Espana en marzo'></textarea>
+
+          <div class='d-flex gap-2'>
+            <button type='button' class='btn btn-primary' id='askSubmit'>Aplicar filtro</button>
+            <a href='/orders?page=1' class='btn btn-light border'>Cancelar</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function() {
+        const button = document.getElementById('askSubmit');
+        const questionInput = document.getElementById('askQuestion');
+        const errorBox = document.getElementById('askError');
+
+        async function submitQuestion() {
+          const question = questionInput.value.trim();
+          if (!question) {
+            errorBox.textContent = 'La pregunta no puede estar vacia.';
+            errorBox.classList.remove('d-none');
+            return;
+          }
+
+          button.disabled = true;
+          button.textContent = 'Procesando...';
+          errorBox.classList.add('d-none');
+
+          try {
+            const response = await fetch('/filters', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ question })
+            });
+            const data = await response.json();
+            if (!response.ok) {
+              throw new Error(data.detail || 'No se pudo crear el filtro');
+            }
+            window.location.href = `/orders?page=1&filter_id=${encodeURIComponent(data.filter_id)}`;
+          } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.classList.remove('d-none');
+            button.disabled = false;
+            button.textContent = 'Aplicar filtro';
+          }
+        }
+
+        button.addEventListener('click', submitQuestion);
+      })();
+    </script>
+  </body>
+</html>
+""".strip()
+
+
+@app.get("/", response_class=HTMLResponse)
+def home() -> HTMLResponse:
+    return HTMLResponse(content=_render_home_html())
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}

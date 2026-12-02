@@ -9,6 +9,7 @@ Estado actual:
 - Arquitectura de adaptadores LLM con `gemini` por defecto y `openai` como alternativa.
 - API FastAPI con healthcheck (`/health`), tabla HTML paginada (`/orders`) y endpoint NL->SQL (`/ask`).
 - Filtro inteligente en `/orders` con `filter_id` para evitar llamadas repetidas al LLM durante la paginacion.
+- Pagina raiz (`/`) con formulario para preguntar y redireccionar a `/orders` filtrado.
 
 ## Requisitos
 
@@ -84,6 +85,12 @@ Healthcheck:
 
 ```bash
 curl http://127.0.0.1:8000/health
+```
+
+Entrada principal del flujo con chat/filtro:
+
+```bash
+xdg-open "http://127.0.0.1:8000/"
 ```
 
 Ver tabla HTML de ordenes con paginacion (100 por pagina):
