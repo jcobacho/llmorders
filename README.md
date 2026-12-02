@@ -62,6 +62,10 @@ python -m src.clean_load --input data/orders_raw.csv --output data/orders_clean.
 
 Esto:
 - limpia y deduplica,
+- elimina fechas invalidas,
+- elimina importes vacios/no numericos,
+- elimina importes negativos,
+- permite importes en `0` (ordenes gratis),
 - escribe/actualiza tabla `orders` en `data/orders.duckdb`.
 
 ## 5) Crear vistas SQL
@@ -146,7 +150,9 @@ Actualmente hay tests de:
 - limpieza de datos,
 - configuracion/factory del adaptador LLM.
 - validacion de SQL read-only,
-- endpoint `/ask` con LLM simulado.
+- endpoint `/ask` con LLM simulado,
+- flujo `/filters` + `filter_id`,
+- pagina raiz `/`.
 
 ## Decisiones tecnicas
 
@@ -156,9 +162,9 @@ Actualmente hay tests de:
 
 ## Que haria con mas tiempo
 
-- Endpoint `/ask` completo (NL -> SQL -> validacion -> ejecucion read-only).
 - Validador SQL mas robusto con parser SQL dedicado.
 - Tests de integracion sobre DB temporal.
+- Usar un framework de frontend (por ejemplo React o Vue) para separar mejor la interfaz en componentes y facilitar mantenimiento.
 - Observabilidad (logs estructurados y metricas).
 
 ## Uso de IA en el proyecto

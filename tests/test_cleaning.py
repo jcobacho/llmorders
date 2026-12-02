@@ -38,11 +38,30 @@ def test_clean_orders_removes_invalid_rows_and_duplicates() -> None:
                 "importe": "",
                 "estado": "pendiente",
             },
+            {
+                "fecha": "2024-05-01",
+                "cliente": "Cliente_004",
+                "pais": "Peru",
+                "producto": "Webcam",
+                "importe": "0",
+                "estado": "pagado",
+            },
+            {
+                "fecha": "2024-05-02",
+                "cliente": "Cliente_005",
+                "pais": "Peru",
+                "producto": "Dock",
+                "importe": "-10.00",
+                "estado": "pagado",
+            },
         ]
     )
 
     cleaned = clean_orders(raw)
 
-    assert len(cleaned) == 1
+    assert len(cleaned) == 2
     assert cleaned.iloc[0]["cliente"] == "Cliente_001"
     assert float(cleaned.iloc[0]["importe"]) == 100.5
+    assert cleaned.iloc[1]["cliente"] == "Cliente_004"
+    assert float(cleaned.iloc[1]["importe"]) == 0.0
+    assert not (cleaned["importe"] < 0).any()
