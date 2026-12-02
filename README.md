@@ -94,6 +94,12 @@ Healthcheck:
 curl http://127.0.0.1:8000/health
 ```
 
+Ver tabla HTML de ordenes con paginacion (100 por pagina):
+
+```bash
+xdg-open "http://127.0.0.1:8000/orders?page=1"
+```
+
 ## 8) Tests
 
 ```bash
