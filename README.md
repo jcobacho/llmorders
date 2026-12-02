@@ -7,7 +7,7 @@ Estado actual:
 - Pipeline de limpieza y carga a DuckDB.
 - Vistas SQL de ventas por mes/pais y top 10 clientes.
 - Arquitectura de adaptadores LLM con `gemini` por defecto y `openai` como alternativa.
-- API FastAPI con healthcheck (`/health`) y tabla HTML paginada (`/orders`).
+- API FastAPI con healthcheck (`/health`), tabla HTML paginada (`/orders`) y endpoint NL->SQL (`/ask`).
 
 ## Requisitos
 
@@ -91,6 +91,19 @@ Ver tabla HTML de ordenes con paginacion (100 por pagina):
 xdg-open "http://127.0.0.1:8000/orders?page=1"
 ```
 
+Hacer pregunta en lenguaje natural (LLM -> SQL read-only validado):
+
+```bash
+curl -X POST "http://127.0.0.1:8000/ask" \
+  -H "Content-Type: application/json" \
+  -d '{"question": "cuanto vendimos en Espana en marzo"}'
+```
+
+Comportamiento de errores:
+- si falla el LLM, responde `502` con detalle claro,
+- si el SQL generado no es valido o no es read-only, responde `400`,
+- si falla la ejecucion SQL, responde `400` con detalle.
+
 ## 7) Tests
 
 ```bash
@@ -100,6 +113,8 @@ pytest -q
 Actualmente hay tests de:
 - limpieza de datos,
 - configuracion/factory del adaptador LLM.
+- validacion de SQL read-only,
+- endpoint `/ask` con LLM simulado.
 
 ## Decisiones tecnicas
 
