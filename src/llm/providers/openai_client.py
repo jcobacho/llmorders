@@ -5,11 +5,11 @@ from src.llm.base import LLMClient
 
 class OpenAIClient(LLMClient):
     def __init__(self, api_key: str, model: str, temperature: float = 0.0, base_url: str = "", timeout: int = 30):
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY is required for openai provider")
         self._model = model
         self._temperature = temperature
-        kwargs = {"api_key": api_key, "timeout": timeout}
+        kwargs = {"timeout": timeout}
+        if api_key:
+            kwargs["api_key"] = api_key
         if base_url:
             kwargs["base_url"] = base_url
         self._client = OpenAI(**kwargs)

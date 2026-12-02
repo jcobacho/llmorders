@@ -1,4 +1,4 @@
-from .ollama_client import OllamaClient
+from .gemini_client import GeminiClient
 from .openai_client import OpenAIClient
 
-__all__ = ["OpenAIClient", "OllamaClient"]
+__all__ = ["GeminiClient", "OpenAIClient"]
