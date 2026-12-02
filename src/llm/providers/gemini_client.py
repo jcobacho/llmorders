@@ -1,16 +1,18 @@
 from google import genai
+from google.genai import types
 
 from src.llm.base import LLMClient
 
 
 class GeminiClient(LLMClient):
-    def __init__(self, model: str, temperature: float = 0.0, api_key: str = ""):
+    def __init__(self, model: str, temperature: float = 0.0, api_key: str = "", api_version: str = "v1beta"):
         self._model = model
         self._temperature = temperature
+        http_options = types.HttpOptions(api_version=api_version)
         if api_key:
-            self._client = genai.Client(api_key=api_key)
+            self._client = genai.Client(api_key=api_key, http_options=http_options)
         else:
-            self._client = genai.Client()
+            self._client = genai.Client(http_options=http_options)
 
     def generate_sql(self, question: str, schema_context: str) -> str:
         prompt = (

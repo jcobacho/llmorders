@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = 30
 
     gemini_api_key: str = ""
+    gemini_api_version: str = "v1beta"
 
     openai_api_key: str = ""
     openai_base_url: str = ""

@@ -35,6 +35,7 @@ Variables relevantes:
 - `LLM_PROVIDER=gemini` (default)
 - `LLM_MODEL=gemini-flash-latest`
 - `GEMINI_API_KEY=...` (obligatoria si usas Gemini)
+- `GEMINI_API_VERSION=v1beta` (recomendado para `gemini-flash-latest`)
 - `OPENAI_API_KEY=...` (obligatoria si usas OpenAI)
 - `DUCKDB_PATH=data/orders.duckdb`
 

@@ -34,6 +34,7 @@ def _build_gemini_client(settings: Settings) -> LLMClient:
         model=settings.llm_model,
         temperature=settings.llm_temperature,
         api_key=settings.gemini_api_key,
+        api_version=settings.gemini_api_version,
     )
 
 
