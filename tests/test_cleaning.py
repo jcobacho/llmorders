@@ -9,7 +9,7 @@ def test_clean_orders_removes_invalid_rows_and_duplicates() -> None:
             {
                 "fecha": "2024-03-10",
                 "cliente": "Cliente_001",
-                "pais": "Espana",
+                "pais": "España",
                 "producto": "Laptop",
                 "importe": "100.50",
                 "estado": "pagado",
@@ -17,7 +17,7 @@ def test_clean_orders_removes_invalid_rows_and_duplicates() -> None:
             {
                 "fecha": "2024-03-10",
                 "cliente": "Cliente_001",
-                "pais": "Espana",
+                "pais": "España",
                 "producto": "Laptop",
                 "importe": "100.50",
                 "estado": "pagado",

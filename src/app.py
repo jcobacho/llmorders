@@ -18,15 +18,49 @@ app = FastAPI(title=settings.app_name)
 
 PAGE_SIZE = 100
 ALLOWED_QUERY_OBJECTS = {"orders", "vw_sales_by_month_country", "vw_top_10_customers"}
-SCHEMA_CONTEXT = """
+ASK_CONTEXT = """
 Allowed objects:
 - orders(id, fecha, cliente, pais, producto, importe, estado)
 - vw_sales_by_month_country(month, pais, total_orders, total_sales)
 - vw_top_10_customers(cliente, total_orders, total_spent)
 
+Valid values:
+- pais: España, Mexico, Argentina, Chile, Colombia, Peru, Portugal
+- estado: pagado, pendiente, cancelado
+
+Data period:
+- orders.fecha spans 2024-01-01 to 2024-12-31.
+- If the user asks for a month without year (for example "marzo"), use year 2024.
+
 Rules:
 - Generate a single read-only SELECT query.
 - Use only the allowed objects.
+- Use exact values from the valid lists when filtering by pais or estado.
+- Return SQL only, with no markdown and no explanation text.
+- Return exactly one SQL statement.
+""".strip()
+
+FILTER_CONTEXT = """
+Allowed objects:
+- orders(id, fecha, cliente, pais, producto, importe, estado)
+
+Valid values:
+- pais: España, Mexico, Argentina, Chile, Colombia, Peru, Portugal
+- estado: pagado, pendiente, cancelado
+
+Data period:
+- orders.fecha spans 2024-01-01 to 2024-12-31.
+- If the user asks for a month without year (for example "marzo"), use year 2024.
+
+Filter mode rules:
+- Return exactly one SQL statement.
+- Return SQL only, with no markdown and no explanation text.
+- The SQL must be exactly a filter-id query shape: SELECT id FROM orders WHERE ...
+- The selected column must be id from orders (id or alias.id).
+- Do not use SELECT *.
+- Do not use aggregate functions (SUM, COUNT, AVG, MIN, MAX).
+- Do not use GROUP BY, HAVING, UNION, subqueries, or CTEs.
+- Use exact values from the valid lists when filtering by pais or estado.
 """.strip()
 
 
@@ -181,7 +215,7 @@ def _render_orders_html(
             <div class='modal-body'>
               <div id='askError' class='alert alert-danger d-none' role='alert'></div>
               <label for='askQuestion' class='form-label'>Pregunta</label>
-              <textarea class='form-control' id='askQuestion' rows='3' placeholder='Ej: ordenes pagadas de Espana en marzo'></textarea>
+              <textarea class='form-control' id='askQuestion' rows='3' placeholder='Ej: ordenes pagadas de España en marzo'></textarea>
             </div>
             <div class='modal-footer'>
               <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>Cancelar</button>
@@ -285,7 +319,7 @@ def _render_home_html() -> str:
           <div id='askError' class='alert alert-danger d-none' role='alert'></div>
 
           <label for='askQuestion' class='form-label'>Pregunta</label>
-          <textarea class='form-control mb-3' id='askQuestion' rows='4' placeholder='Ej: ordenes pagadas de Espana en marzo'></textarea>
+          <textarea class='form-control mb-3' id='askQuestion' rows='4' placeholder='Ej: ordenes pagadas de España en marzo'></textarea>
 
           <div class='d-flex gap-2'>
             <button type='button' class='btn btn-primary' id='askSubmit'>Aplicar filtro</button>
@@ -351,9 +385,7 @@ def health() -> dict[str, str]:
 
 
 def _generate_sql_from_llm(question: str, llm_client: LLMClient, filter_mode: bool = False) -> str:
-    prompt_context = SCHEMA_CONTEXT
-    if filter_mode:
-        prompt_context += "\n\nFilter mode: Return ONLY a query that selects order ids from orders."
+    prompt_context = FILTER_CONTEXT if filter_mode else ASK_CONTEXT
 
     try:
         generated_sql = llm_client.generate_sql(question=question, schema_context=prompt_context)

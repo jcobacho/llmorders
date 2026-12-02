@@ -38,7 +38,7 @@ def _prepare_duckdb(tmp_path) -> str:
         """
         INSERT INTO orders (id, fecha, cliente, pais, producto, importe, estado)
         VALUES
-            (1, '2024-03-10', 'Cliente_001', 'Espana', 'Laptop', 100.50, 'pagado'),
+            (1, '2024-03-10', 'Cliente_001', 'España', 'Laptop', 100.50, 'pagado'),
             (2, '2024-03-11', 'Cliente_002', 'Mexico', 'Mouse', 20.00, 'pagado')
         """
     )
@@ -53,16 +53,16 @@ def test_ask_endpoint_success_with_mocked_llm(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(settings, "duckdb_path", db_path)
 
     app.dependency_overrides[get_llm_client] = lambda: FakeLLM(
-        sql="SELECT pais, ROUND(SUM(importe), 2) AS total FROM orders WHERE pais = 'Espana' GROUP BY pais"
+        sql="SELECT pais, ROUND(SUM(importe), 2) AS total FROM orders WHERE pais = 'España' GROUP BY pais"
     )
     client = TestClient(app)
 
-    response = client.post("/ask", json={"question": "cuanto vendimos en Espana?"})
+    response = client.post("/ask", json={"question": "cuanto vendimos en España?"})
 
     assert response.status_code == 200
     payload = response.json()
     assert payload["sql"].lower().startswith("select")
-    assert payload["rows"] == [{"pais": "Espana", "total": 100.5}]
+    assert payload["rows"] == [{"pais": "España", "total": 100.5}]
 
     app.dependency_overrides = {}
 
@@ -103,11 +103,11 @@ def test_filters_endpoint_returns_filter_id_and_orders_uses_it(monkeypatch, tmp_
     filter_store.clear()
 
     app.dependency_overrides[get_llm_client] = lambda: FakeLLM(
-        sql="SELECT id FROM orders WHERE pais = 'Espana'"
+        sql="SELECT id FROM orders WHERE pais = 'España'"
     )
     client = TestClient(app)
 
-    filter_response = client.post("/filters", json={"question": "ordenes de Espana"})
+    filter_response = client.post("/filters", json={"question": "ordenes de España"})
     assert filter_response.status_code == 200
     payload = filter_response.json()
     assert payload["filter_id"]

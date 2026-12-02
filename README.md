@@ -39,6 +39,10 @@ Variables relevantes:
 - `OPENAI_API_KEY=...` (obligatoria si usas OpenAI)
 - `DUCKDB_PATH=data/orders.duckdb`
 
+Valores validos del dataset para filtros:
+- `pais`: `España`, `Mexico`, `Argentina`, `Chile`, `Colombia`, `Peru`, `Portugal`
+- `estado`: `pagado`, `pendiente`, `cancelado`
+
 No subas `.env` al repositorio.
 
 ## 3) Generar datos de pedidos
@@ -109,7 +113,7 @@ Hacer pregunta en lenguaje natural (LLM -> SQL read-only validado):
 ```bash
 curl -X POST "http://127.0.0.1:8000/ask" \
   -H "Content-Type: application/json" \
-  -d '{"question": "cuanto vendimos en Espana en marzo"}'
+  -d '{"question": "cuanto vendimos en España en marzo"}'
 ```
 
 Comportamiento de errores:
@@ -122,7 +126,7 @@ Crear filtro paginable (una llamada LLM y luego solo DB en cambios de pagina):
 ```bash
 curl -X POST "http://127.0.0.1:8000/filters" \
   -H "Content-Type: application/json" \
-  -d '{"question": "ordenes pagadas de Espana"}'
+  -d '{"question": "ordenes pagadas de España"}'
 ```
 
 Respuesta esperada:

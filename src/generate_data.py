@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 CLIENTS = [f"Cliente_{i:03d}" for i in range(1, 251)]
-COUNTRIES = ["Espana", "Mexico", "Argentina", "Chile", "Colombia", "Peru", "Portugal"]
+COUNTRIES = ["España", "Mexico", "Argentina", "Chile", "Colombia", "Peru", "Portugal"]
 PRODUCTS = ["Laptop", "Monitor", "Teclado", "Mouse", "Auriculares", "Webcam", "Dock"]
 STATUSES = ["pagado", "pendiente", "cancelado"]
 BAD_DATES = ["2024-13-40", "31/02/2024", "2024/99/10", "not_a_date", "2024-0a-10"]

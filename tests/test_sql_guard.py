@@ -30,7 +30,7 @@ def test_validate_orders_filter_sql_requires_id_from_orders() -> None:
         )
 
     validated = validate_orders_filter_sql(
-        "SELECT id FROM orders WHERE pais = 'Espana'",
+        "SELECT id FROM orders WHERE pais = 'España'",
         allowed_objects=ALLOWED_OBJECTS,
     )
     assert validated.lower().startswith("select id")
