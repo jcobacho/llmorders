@@ -1,18 +1,17 @@
 # llmorders
 
-Pequeno proyecto en Python para prueba tecnica: generacion de pedidos, limpieza de datos, carga en PostgreSQL y vistas SQL analiticas.
+Pequeno proyecto en Python para prueba tecnica: generacion de pedidos, limpieza de datos, carga en DuckDB y vistas SQL analiticas.
 
 Estado actual:
 - Generador de CSV con errores intencionales.
-- Pipeline de limpieza y carga a PostgreSQL.
+- Pipeline de limpieza y carga a DuckDB.
 - Vistas SQL de ventas por mes/pais y top 10 clientes.
 - Arquitectura de adaptadores LLM con `gemini` por defecto y `openai` como alternativa.
-- API FastAPI base con healthcheck (`/health`).
+- API FastAPI con healthcheck (`/health`) y tabla HTML paginada (`/orders`).
 
 ## Requisitos
 
 - Python 3.11+
-- Docker + Docker Compose
 
 ## 1) Instalacion
 
@@ -35,18 +34,11 @@ Variables relevantes:
 - `LLM_MODEL=gemini-flash-latest`
 - `GEMINI_API_KEY=...` (obligatoria si usas Gemini)
 - `OPENAI_API_KEY=...` (obligatoria si usas OpenAI)
+- `DUCKDB_PATH=data/orders.duckdb`
 
 No subas `.env` al repositorio.
 
-## 3) Levantar PostgreSQL
-
-```bash
-docker compose up -d
-```
-
-El contenedor ejecuta `sql/init/01_bootstrap.sql` automaticamente en el primer arranque para crear roles y esquema base.
-
-## 4) Generar datos de pedidos
+## 3) Generar datos de pedidos
 
 ```bash
 python src/generate_data.py --rows 1200 --seed 42
@@ -59,7 +51,7 @@ El generador inyecta errores intencionales:
 - fechas invalidas,
 - importes vacios.
 
-## 5) Limpiar y cargar a PostgreSQL
+## 4) Limpiar y cargar a DuckDB
 
 ```bash
 python src/clean_load.py --input data/orders_raw.csv --output data/orders_clean.csv
@@ -67,22 +59,21 @@ python src/clean_load.py --input data/orders_raw.csv --output data/orders_clean.
 
 Esto:
 - limpia y deduplica,
-- crea `analytics.orders` si no existe,
-- trunca y recarga `analytics.orders` usando `DATABASE_URL_WRITER`.
+- escribe/actualiza tabla `orders` en `data/orders.duckdb`.
 
-## 6) Crear vistas SQL
+## 5) Crear vistas SQL
 
-Aplicar vistas:
+Aplicar vistas en DuckDB:
 
 ```bash
-docker compose exec -T postgres psql -U postgres -d llmorders -f sql/02_views.sql
+python -c "import duckdb; c=duckdb.connect('data/orders.duckdb'); c.execute(open('sql/02_views.sql','r',encoding='utf-8').read()); c.close()"
 ```
 
 Vistas creadas:
-- `analytics.vw_sales_by_month_country`
-- `analytics.vw_top_10_customers`
+- `vw_sales_by_month_country`
+- `vw_top_10_customers`
 
-## 7) Levantar API
+## 6) Levantar API
 
 ```bash
 uvicorn src.app:app --reload
@@ -100,7 +91,7 @@ Ver tabla HTML de ordenes con paginacion (100 por pagina):
 xdg-open "http://127.0.0.1:8000/orders?page=1"
 ```
 
-## 8) Tests
+## 7) Tests
 
 ```bash
 pytest -q
@@ -112,8 +103,7 @@ Actualmente hay tests de:
 
 ## Decisiones tecnicas
 
-- PostgreSQL en Docker para entorno reproducible.
-- Roles separados (`orders_writer`, `orders_reader`) para principio de minimo privilegio.
+- DuckDB para ejecucion local simple (sin servidor).
 - Adaptador LLM con patron Strategy + Factory para intercambiar proveedor por `env`.
 - Gemini por defecto, OpenAI como alternativa.
 
@@ -121,8 +111,7 @@ Actualmente hay tests de:
 
 - Endpoint `/ask` completo (NL -> SQL -> validacion -> ejecucion read-only).
 - Validador SQL mas robusto con parser SQL dedicado.
-- Tests de integracion con DB en contenedor efimero.
-- Dockerfile y comando unico de bootstrap.
+- Tests de integracion sobre DB temporal.
 - Observabilidad (logs estructurados y metricas).
 
 ## Uso de IA en el proyecto
@@ -130,4 +119,4 @@ Actualmente hay tests de:
 - Pedi ayuda para definir arquitectura modular (ETL, API, SQL guard, adaptadores LLM).
 - Acepte sugerencias sobre separacion por capas, validacion defensiva y commits incrementales.
 - Corregi manualmente decisiones de proveedor para dejar `gemini` como default y restringir a `gemini/openai`.
-- Ajuste manualmente configuracion de seguridad para roles de base de datos y claves por `env`.
+- Ajuste manualmente configuracion para almacenamiento local en DuckDB y claves por `env`.

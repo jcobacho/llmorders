@@ -5,8 +5,7 @@ class Settings(BaseSettings):
     app_name: str = "llmorders"
     app_env: str = "dev"
 
-    database_url_writer: str = "postgresql+psycopg://orders_writer:orders_writer@localhost:5432/llmorders"
-    database_url_reader: str = "postgresql+psycopg://orders_reader:orders_reader@localhost:5432/llmorders"
+    duckdb_path: str = "data/orders.duckdb"
 
     llm_provider: str = "gemini"
     llm_model: str = "gemini-flash-latest"

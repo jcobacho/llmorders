@@ -1,8 +1,8 @@
 import argparse
 from pathlib import Path
 
+import duckdb
 import pandas as pd
-from sqlalchemy import create_engine, text
 
 from src.settings import settings
 
@@ -39,52 +39,51 @@ def clean_orders(df: pd.DataFrame) -> pd.DataFrame:
     return cleaned
 
 
-def ensure_orders_table(database_url: str) -> None:
-    engine = create_engine(database_url)
-    create_sql = """
-    CREATE SCHEMA IF NOT EXISTS analytics;
+def load_orders_to_duckdb(df: pd.DataFrame, duckdb_path: Path) -> None:
+    duckdb_path.parent.mkdir(parents=True, exist_ok=True)
+    connection = duckdb.connect(str(duckdb_path))
+    try:
+        connection.execute("DROP TABLE IF EXISTS orders")
+        connection.execute(
+            """
+            CREATE TABLE orders (
+                id BIGINT,
+                fecha DATE,
+                cliente VARCHAR,
+                pais VARCHAR,
+                producto VARCHAR,
+                importe DOUBLE,
+                estado VARCHAR
+            )
+            """
+        )
 
-    CREATE TABLE IF NOT EXISTS analytics.orders (
-        id BIGSERIAL PRIMARY KEY,
-        fecha DATE NOT NULL,
-        cliente TEXT NOT NULL,
-        pais TEXT NOT NULL,
-        producto TEXT NOT NULL,
-        importe NUMERIC(12,2) NOT NULL,
-        estado TEXT NOT NULL
-    );
-    """
-    with engine.begin() as conn:
-        conn.execute(text(create_sql))
-
-
-def load_orders_to_postgres(df: pd.DataFrame, database_url: str) -> None:
-    engine = create_engine(database_url)
-    with engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE analytics.orders"))
-
-    df.to_sql(
-        "orders",
-        con=engine,
-        schema="analytics",
-        if_exists="append",
-        index=False,
-        method="multi",
-        chunksize=500,
-    )
+        load_df = df.copy().reset_index(drop=True)
+        load_df.insert(0, "id", load_df.index + 1)
+        connection.register("orders_load_df", load_df)
+        connection.execute(
+            """
+            INSERT INTO orders (id, fecha, cliente, pais, producto, importe, estado)
+            SELECT id, fecha, cliente, pais, producto, importe, estado
+            FROM orders_load_df
+            """
+        )
+        connection.unregister("orders_load_df")
+    finally:
+        connection.close()
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Clean raw orders CSV and load data into PostgreSQL.")
+    parser = argparse.ArgumentParser(description="Clean raw orders CSV and load data into DuckDB.")
     parser.add_argument("--input", type=Path, default=Path("data/orders_raw.csv"), help="Input CSV path.")
     parser.add_argument("--output", type=Path, default=Path("data/orders_clean.csv"), help="Output cleaned CSV path.")
     parser.add_argument(
-        "--database-url",
-        type=str,
-        default=settings.database_url_writer,
-        help="PostgreSQL connection string used by ETL writer user.",
+        "--duckdb-path",
+        type=Path,
+        default=Path(settings.duckdb_path),
+        help="DuckDB file path where cleaned orders will be stored.",
     )
-    parser.add_argument("--dry-run", action="store_true", help="Skip database load and only write cleaned CSV.")
+    parser.add_argument("--dry-run", action="store_true", help="Skip DuckDB load and only write cleaned CSV.")
     return parser.parse_args()
 
 
@@ -98,8 +97,7 @@ def main() -> None:
     cleaned_df.to_csv(args.output, index=False)
 
     if not args.dry_run:
-        ensure_orders_table(args.database_url)
-        load_orders_to_postgres(cleaned_df, args.database_url)
+        load_orders_to_duckdb(cleaned_df, args.duckdb_path)
 
     print(
         "Clean/load completed:",
@@ -109,6 +107,7 @@ def main() -> None:
             "removed_rows": len(raw_df) - len(cleaned_df),
             "output_csv": str(args.output),
             "loaded_to_db": not args.dry_run,
+            "duckdb_path": str(args.duckdb_path),
         },
     )
 

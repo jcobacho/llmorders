@@ -1,9 +1,9 @@
 from html import escape
 from math import ceil
 
+import duckdb
 from fastapi import FastAPI, Query
 from fastapi.responses import HTMLResponse
-from sqlalchemy import create_engine, text
 
 from src.settings import settings
 
@@ -131,28 +131,38 @@ def health() -> dict[str, str]:
 
 @app.get("/orders", response_class=HTMLResponse)
 def orders(page: int = Query(default=1, ge=1)) -> HTMLResponse:
-    engine = create_engine(settings.database_url_reader)
-
     try:
-        with engine.begin() as conn:
-            total_rows = conn.execute(text("SELECT COUNT(*) FROM analytics.orders")).scalar_one()
+        connection = duckdb.connect(settings.duckdb_path, read_only=True)
+        try:
+            total_rows = connection.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
 
             total_pages = max(1, ceil(total_rows / PAGE_SIZE))
             current_page = min(page, total_pages)
             offset = (current_page - 1) * PAGE_SIZE
 
-            results = conn.execute(
-                text(
-                    """
-                    SELECT id, fecha, cliente, pais, producto, importe, estado
-                    FROM analytics.orders
-                    ORDER BY fecha DESC, id DESC
-                    LIMIT :limit OFFSET :offset
-                    """
-                ),
-                {"limit": PAGE_SIZE, "offset": offset},
-            )
-            rows = [dict(row._mapping) for row in results]
+            results = connection.execute(
+                """
+                SELECT id, fecha, cliente, pais, producto, importe, estado
+                FROM orders
+                ORDER BY fecha DESC, id DESC
+                LIMIT ? OFFSET ?
+                """,
+                [PAGE_SIZE, offset],
+            ).fetchall()
+            rows = [
+                {
+                    "id": row[0],
+                    "fecha": row[1],
+                    "cliente": row[2],
+                    "pais": row[3],
+                    "producto": row[4],
+                    "importe": row[5],
+                    "estado": row[6],
+                }
+                for row in results
+            ]
+        finally:
+            connection.close()
     except Exception as exc:
         return HTMLResponse(content=_render_error_html(str(exc)), status_code=500)
 
