@@ -52,3 +52,16 @@ def validate_read_only_sql(sql: str, allowed_objects: set[str]) -> str:
         raise SQLValidationError(f"Disallowed table/view referenced: {', '.join(disallowed)}")
 
     return candidate
+
+
+def validate_orders_filter_sql(sql: str, allowed_objects: set[str]) -> str:
+    candidate = validate_read_only_sql(sql, allowed_objects=allowed_objects)
+    lowered = candidate.lower()
+
+    if " from orders" not in lowered and " join orders" not in lowered:
+        raise SQLValidationError("Filter query must read from orders")
+
+    if "select" not in lowered or " id" not in lowered:
+        raise SQLValidationError("Filter query must return order id")
+
+    return candidate

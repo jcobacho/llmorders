@@ -8,6 +8,7 @@ Estado actual:
 - Vistas SQL de ventas por mes/pais y top 10 clientes.
 - Arquitectura de adaptadores LLM con `gemini` por defecto y `openai` como alternativa.
 - API FastAPI con healthcheck (`/health`), tabla HTML paginada (`/orders`) y endpoint NL->SQL (`/ask`).
+- Filtro inteligente en `/orders` con `filter_id` para evitar llamadas repetidas al LLM durante la paginacion.
 
 ## Requisitos
 
@@ -103,6 +104,29 @@ Comportamiento de errores:
 - si falla el LLM, responde `502` con detalle claro,
 - si el SQL generado no es valido o no es read-only, responde `400`,
 - si falla la ejecucion SQL, responde `400` con detalle.
+
+Crear filtro paginable (una llamada LLM y luego solo DB en cambios de pagina):
+
+```bash
+curl -X POST "http://127.0.0.1:8000/filters" \
+  -H "Content-Type: application/json" \
+  -d '{"question": "ordenes pagadas de Espana"}'
+```
+
+Respuesta esperada:
+
+```json
+{
+  "filter_id": "...",
+  "sql": "SELECT id FROM orders ..."
+}
+```
+
+Usa el `filter_id` en la lista de ordenes:
+
+```bash
+xdg-open "http://127.0.0.1:8000/orders?page=1&filter_id=TU_FILTER_ID"
+```
 
 ## 7) Tests
 
