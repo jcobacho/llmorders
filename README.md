@@ -41,7 +41,7 @@ No subas `.env` al repositorio.
 ## 3) Generar datos de pedidos
 
 ```bash
-python src/generate_data.py --rows 1200 --seed 42
+python -m src.generate_data --rows 1200 --seed 42
 ```
 
 Salida por defecto: `data/orders_raw.csv`.
@@ -54,7 +54,7 @@ El generador inyecta errores intencionales:
 ## 4) Limpiar y cargar a DuckDB
 
 ```bash
-python src/clean_load.py --input data/orders_raw.csv --output data/orders_clean.csv
+python -m src.clean_load --input data/orders_raw.csv --output data/orders_clean.csv
 ```
 
 Esto:
